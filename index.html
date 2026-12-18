@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal Pengasuh Nino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3e6,#1f1712);--card:light-dark(#ffffff,#2b211a);--ink:light-dark(#2b2118,#f6e9dc);--soft:light-dark(#6d5a4b,#c9b5a3);--acc:light-dark(#d9482b,#ff7a5c);--blue:light-dark(#2f5d8a,#8db7e3);--ok:light-dark(#1f7a4d,#6fd3a0);--bad:light-dark(#b3261e,#ff8a80);--line:light-dark(#f0dcc8,#3d3027);--bl:light-dark(#eaf1f8,#1c2733)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.15;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+button,.btn{font:inherit;cursor:pointer;border-radius:14px;border:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 20px}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,textarea,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:64px}
+label{font-size:14px;font-weight:700;color:var(--soft)}
+.go{background:var(--acc);color:#fff;font-weight:700}
+.dark{background:var(--ink);color:var(--bg);font-weight:700}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.small{min-height:36px;padding:0 12px;font-size:15px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.soft{color:var(--soft)}
+.note{color:var(--soft);font-size:14px}
+.err{color:var(--bad);font-weight:700}
+.hero{padding:26px 0 14px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,48px)}
+.hero p{color:var(--soft);margin:10px 0 0;max-width:34em}
+.hero svg{width:100%;height:auto;max-height:220px}
+@media(max-width:640px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:130px}}
+.panel{background:var(--card);border-radius:22px;padding:clamp(18px,4vw,30px);border:2px solid var(--line);margin-bottom:24px}
+.panel h2{font-size:clamp(24px,4vw,30px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.wk{background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.wk b{font-family:Fredoka,sans-serif;font-weight:500;font-size:20px}
+.wk>button{margin-top:auto}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--line);color:var(--soft);align-self:flex-start}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:12px 0 20px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.q{font-size:clamp(19px,3vw,23px);font-weight:700;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{background:var(--bg);color:var(--ink);border:2px solid var(--line);text-align:left;justify-content:flex-start;padding:12px 16px;line-height:1.4}
+.opt:hover{border-color:var(--blue)}
+.opt[aria-pressed=true]{border-color:var(--blue);background:var(--bl);font-weight:700}
+.score{font-family:Fredoka,sans-serif;font-size:clamp(54px,10vw,80px);color:var(--acc);line-height:1;margin-top:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+@media(max-width:640px){.meta{grid-template-columns:1fr}}
+.qe{border:2px solid var(--line);border-radius:16px;padding:14px;margin-top:14px;background:var(--bg)}
+.qe .oi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+.qe .oi input[type=radio]{width:22px;height:22px;accent-color:var(--ok)}
+.qe label{display:block;margin-top:10px}
+.qe textarea{margin-top:8px}
+.qe .right{border-color:var(--ok)}
+.res{border-top:2px dashed var(--line);padding:12px 0}
+.res .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.first{font-family:Fredoka,sans-serif;font-size:26px;color:var(--acc)}
+.det .it{padding:10px 12px;border-radius:12px;background:var(--bg);margin-top:8px}
+.det .it.no{border-left:5px solid var(--bad)}
+.det .it.ok{border-left:5px solid var(--ok)}
+.det p{margin:3px 0}
+.why{background:var(--bl);border-radius:10px;padding:8px 12px;margin-top:6px}
+footer{color:var(--soft);font-size:14px;padding-bottom:30px}
+footer a{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1 id="title">Halo, Mba Pengasuh Nino</h1>
+      <p id="sub">Setiap minggu ada kuis tentang cara menjaga Nino. Kerjakan dengan teliti. Boleh diulang, tapi nilai percobaan pertama yang dicatat.</p>
+    </div>
+    <svg viewBox="0 0 320 240" role="img" aria-label="Balok mainan bertuliskan NINO">
+      <ellipse cx="160" cy="222" rx="150" ry="12" fill="#000" opacity=".08"/>
+      <g font-family="Fredoka, sans-serif" font-weight="600" font-size="46" text-anchor="middle">
+        <rect x="30" y="130" width="84" height="84" rx="12" fill="#d9482b"/><text x="72" y="188" fill="#fff">N</text>
+        <rect x="118" y="130" width="84" height="84" rx="12" fill="#2f5d8a"/><text x="160" y="188" fill="#fff">I</text>
+        <rect x="206" y="130" width="84" height="84" rx="12" fill="#f2b33d"/><text x="248" y="188" fill="#2b2118">N</text>
+        <rect x="118" y="42" width="84" height="84" rx="12" fill="#5aa469" transform="rotate(-6 160 84)"/><text x="160" y="100" fill="#fff" transform="rotate(-6 160 84)">O</text>
+      </g>
+      <circle cx="40" cy="60" r="10" fill="#f2b33d"/><circle cx="275" cy="70" r="7" fill="#d9482b"/><circle cx="250" cy="30" r="5" fill="#2f5d8a"/>
+    </svg>
+  </div>
+</header>
+<main class="wrap"><section class="panel" id="main"><p class="soft">Memuat…</p></section></main>
+<footer class="wrap"><a href="#ortu" id="ortuLink">Halaman orang tua</a></footer>
+
+<script>
+{
+// ===== Alamat backend (Google Apps Script web app) =====
+const API="https://script.google.com/macros/s/AKfycbwQhI5tYJ0wGCMPvH-fEiGAfONpdJE2K-3nRf_OOYXMIAK4i7zK461I1ZthRWbPg6F4/exec";
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L="ABCD";
+const ST={draft:"Draft (hanya orang tua)",terbuka:"Terbuka (bisa dikerjakan)",terkunci:"Terkunci (tidak bisa dikerjakan)"};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sess={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+
+async function api(body){
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+ let j;
+ try{const r=await fetch(API,{method:"POST",body:JSON.stringify(body),signal:ctl.signal});j=await r.json()}
+ catch(e){throw new Error(e.name==="AbortError"?"Koneksi terlalu lama. Coba lagi.":"Gagal terhubung. Cek internet lalu coba lagi.")}
+ finally{clearTimeout(t)}
+ if(j.error)throw new Error(j.error);
+ return j;
+}
+const ortu=()=>location.hash==="#ortu";
+const fmtDate=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+/* ================= NANNY ================= */
+let N={name:store.get("nanny-name")||"",data:null,quiz:null,busy:false,msg:""};
+
+async function nannyLoad(){
+ const el=$("main");
+ if(!N.name)return nannyName();
+ el.innerHTML=`<p class="soft">Memuat kuis…</p>`;
+ try{N.data=await api({action:"list",name:N.name});nannyHome()}
+ catch(e){el.innerHTML=`<p class="err">${esc(e.message)}</p><div class="row"><button class="go" data-a="reload">Coba lagi</button></div>`}
+}
+function nannyName(){
+ $("main").innerHTML=`<h2>Sebelum mulai</h2><p class="soft">Tulis nama Mba. Nama ini dipakai untuk mencatat nilai kuis.</p>
+ <form id="nameForm" class="row"><input id="nameIn" autocomplete="name" placeholder="Nama Mba" style="max-width:320px" value="${esc(N.name)}" required><button class="go">Lanjut</button></form>`;
+}
+function nannyHome(){
+ const d=N.data,el=$("main");
+ const cards=d.weeks.map(w=>{
+  const mine=(d.mine[w.id]||[]).slice().sort((a,b)=>a.p-b.p),f=mine[0];
+  const info=f?`<span class="soft">Nilai pertama: <b>${f.nilai}/${f.total}</b>${mine.length>1?` · dikerjakan ${mine.length}×`:""}</span>`:`<span class="soft">${w.n} soal · belum dikerjakan</span>`;
+  const btn=w.status==="terbuka"?`<button class="${f?"ghost":"go"}" data-start="${w.id}">${f?"Ulangi kuis":"Kerjakan"}</button>`:`<span class="pill">Ditutup</span>`;
+  return`<div class="wk"><span class="soft">Minggu ${w.id}</span><b>${esc(w.judul)}</b>${info}${btn}</div>`}).join("");
+ el.innerHTML=`<h2>Kuis untuk Mba ${esc(N.name)}</h2>
+ ${d.weeks.length?`<div class="grid">${cards}</div>`:`<p class="soft">Belum ada kuis. Nanti dibuka oleh orang tua Nino.</p>`}
+ <p class="note" style="margin-top:18px">Bukan Mba ${esc(N.name)}? <button class="ghost small" data-a="rename">Ganti nama</button></p>`;
+}
+function nannyQuiz(){
+ const z=N.quiz,w=z.w,n=w.qs.length,el=$("main");
+ if(z.result){
+  const r=z.result;
+  el.innerHTML=`<h2>Selesai!</h2><div class="score">${r.nilai}/${r.total}</div>
+  <p class="soft">${r.percobaan===1?"Ini percobaan pertama. Nilai ini yang dicatat untuk orang tua Nino.":`Ini percobaan ke-${r.percobaan}, untuk latihan. Nilai yang dicatat tetap nilai percobaan pertama.`}</p>
+  <div class="row"><button class="ghost" data-start="${w.id}">Ulangi kuis</button><button class="go" data-a="home">Kembali</button></div>`;
+  return;
+ }
+ const q=w.qs[z.i],a=z.ans[z.i],last=z.i+1===n;
+ el.innerHTML=`<div class="row" style="margin:0;justify-content:space-between"><h2>Minggu ${w.id}: ${esc(w.judul)}</h2><span class="soft">Soal ${z.i+1} dari ${n}</span></div>
+ <div class="bar"><i style="width:${z.i/n*100}%"></i></div>
+ <p class="q">${z.i+1}. ${esc(q.q)}</p>
+ <div class="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" aria-pressed="${a===k}">${L[k]}. ${esc(o)}</button>`).join("")}</div>
+ <div class="row">${z.i>0?`<button class="ghost" data-a="prev">Kembali</button>`:`<button class="ghost" data-a="home">Batal</button>`}
+ <button class="go" data-a="next" ${a==null||N.busy?"disabled":""}>${last?(N.busy?"Mengirim…":"Kirim jawaban"):"Soal berikutnya"}</button></div>
+ <p class="err" aria-live="polite">${esc(N.msg)}</p>`;
+}
+async function nannySubmit(){
+ const z=N.quiz;N.busy=true;N.msg="";nannyQuiz();
+ try{z.result=await api({action:"submit",name:N.name,minggu:z.w.id,answers:z.ans});N.busy=false;nannyQuiz();api({action:"list",name:N.name}).then(d=>N.data=d).catch(()=>{})}
+ catch(e){N.busy=false;N.msg=e.message;nannyQuiz()}
+}
+
+/* ================= ORANG TUA ================= */
+let A={pin:sess.get("ortu-pin")||"",data:null,tab:"kuis",edit:null,open:null,msg:"",busy:false,del:false};
+
+async function ortuLoad(){
+ if(!A.pin)return ortuLogin();
+ $("main").innerHTML=`<p class="soft">Memuat…</p>`;
+ try{A.data=await api({action:"admin",pin:A.pin});sess.set("ortu-pin",A.pin);ortuRender()}
+ catch(e){if(/PIN/.test(e.message)){A.pin="";ortuLogin(e.message)}else $("main").innerHTML=`<p class="err">${esc(e.message)}</p><div class="row"><button class="go" data-a="reload">Coba lagi</button></div>`}
+}
+function ortuLogin(msg){
+ $("main").innerHTML=`<h2>Halaman orang tua</h2><p class="soft">Masukkan PIN untuk mengatur soal dan melihat hasil.</p>
+ <form id="pinForm" class="row"><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN" style="max-width:180px"><button class="go">Masuk</button></form>
+ <p class="err" aria-live="polite">${esc(msg||"")}</p><div class="row"><a class="btn ghost" href="#">Kembali ke kuis</a></div>`;
+}
+function ortuRender(){
+ if(A.edit)return ortuEditor();
+ $("main").innerHTML=`<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${A.tab==="kuis"}" data-tab="kuis">Atur kuis</button><button class="tab" role="tab" aria-selected="${A.tab==="hasil"}" data-tab="hasil">Hasil</button><a class="btn ghost" href="#" style="margin-left:auto">Ke halaman kuis</a></div>
+ <div id="tabBody"></div><p class="err" aria-live="polite">${esc(A.msg)}</p>`;
+ A.tab==="kuis"?ortuWeeks():ortuResults();
+}
+function ortuWeeks(){
+ const ws=A.data.weeks;
+ $("tabBody").innerHTML=`<h2>Kuis per minggu</h2>
+ <p class="soft"><b>Draft</b> hanya terlihat oleh orang tua, jadi pakai untuk review dulu. Kalau sudah cocok, ubah jadi <b>Terbuka</b>. <b>Terkunci</b> artinya kuis terlihat oleh Mba tapi tidak bisa dikerjakan.</p>
+ <div class="grid">${ws.map(w=>`<div class="wk"><span class="soft">Minggu ${w.id} · ${w.qs.length} soal</span><b>${esc(w.judul)}</b>
+  <select data-status="${w.id}" aria-label="Status minggu ${w.id}" ${A.busy?"disabled":""}>${Object.keys(ST).map(s=>`<option value="${s}" ${w.status===s?"selected":""}>${ST[s]}</option>`).join("")}</select>
+  <button class="dark" data-edit="${w.id}">Review & edit soal</button></div>`).join("")}</div>
+ <div class="row"><button class="go" data-a="addWeek">+ Tambah minggu</button>${A.data.sheet?`<a class="btn ghost" href="${esc(A.data.sheet)}" target="_blank" rel="noopener">Buka spreadsheet data</a>`:""}</div>`;
+}
+function ortuResults(){
+ const R=A.data.results,ws=A.data.weeks;
+ if(!R.length){$("tabBody").innerHTML=`<h2>Hasil</h2><p class="soft">Belum ada yang mengerjakan kuis.</p>`;return}
+ const groups={};R.forEach(r=>{const k=r.minggu+"|"+r.nama.trim().toLowerCase();(groups[k]=groups[k]||[]).push(r)});
+ const keys=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(r=>r.t))-Math.max(...groups[a].map(r=>r.t)));
+ $("tabBody").innerHTML=`<h2>Hasil</h2><p class="soft">Angka besar adalah nilai percobaan pertama. Klik "Lihat jawaban" untuk melihat soal yang salah beserta penjelasannya.</p>`+
+ keys.map(k=>{
+  const rs=groups[k].sort((a,b)=>a.p-b.p),f=rs[0],w=ws.find(x=>x.id===f.minggu);
+  const open=A.open&&A.open.k===k,sel=open?rs.find(r=>r.p===A.open.p)||f:f;
+  return`<div class="res"><div class="top"><div><b>${esc(f.nama)}</b> · Minggu ${f.minggu}${w?": "+esc(w.judul):""}<br><span class="note">Pertama: ${fmtDate(f.t)}${rs.length>1?` · diulang ${rs.length-1}× (${rs.slice(1).map(r=>r.nilai+"/"+r.total).join(", ")})`:""}</span></div>
+  <div class="row" style="margin:0"><span class="first">${f.nilai}/${f.total}</span><button class="ghost small" data-open="${esc(k)}">${open?"Tutup":"Lihat jawaban"}</button></div></div>
+  ${open?ortuDetail(rs,sel,w,k):""}</div>`}).join("");
+}
+function ortuDetail(rs,r,w,k){
+ const pick=rs.length>1?`<div class="row" style="margin-top:8px">${rs.map(x=>`<button class="${x.p===r.p?"dark":"ghost"} small" data-att="${esc(k)}|${x.p}">Percobaan ${x.p}: ${x.nilai}/${x.total}</button>`).join("")}</div>`:"";
+ if(!w)return pick+`<p class="note">Soal minggu ini sudah dihapus.</p>`;
+ const changed=w.qs.length!==r.key.length||w.qs.some((q,i)=>q.a!==r.key[i]);
+ return`<div class="det">${pick}${changed?`<p class="note">Catatan: soal minggu ini sudah diubah setelah dikerjakan, jadi teks soal di bawah mungkin tidak sama persis.</p>`:""}
+ ${r.key.map((key,i)=>{const q=w.qs[i];if(!q)return"";const ok=r.ans[i]===key;
+  return`<div class="it ${ok?"ok":"no"}"><p><b>${i+1}. ${esc(q.q)}</b></p>
+  <p>Jawaban Mba: ${esc(L[r.ans[i]]??"-")}. ${esc(q.o[r.ans[i]]??"")} ${ok?"✓":"✗"}</p>
+  ${ok?"":`<p>Jawaban benar: ${L[key]}. ${esc(q.o[key])}</p>${q.w?`<div class="why">${esc(q.w)}</div>`:""}`}</div>`}).join("")}</div>`;
+}
+function ortuEditor(){
+ const e=A.edit;
+ $("main").innerHTML=`<h2>${e.isNew?"Minggu baru":"Review & edit: Minggu "+e.id}</h2>
+ <p class="soft">Bulatan hijau menandai jawaban benar. Pastikan hanya satu pilihan yang benar dan pilihan lain jelas salah.</p>
+ <div class="meta">
+  <label>Minggu ke<input id="eId" type="number" min="1" value="${e.id}" ${e.isNew?"":"disabled"}></label>
+  <label>Judul<input id="eJudul" value="${esc(e.judul)}"></label>
+  <label>Status<select id="eStatus">${Object.keys(ST).map(s=>`<option value="${s}" ${e.status===s?"selected":""}>${ST[s]}</option>`).join("")}</select></label>
+ </div>
+ ${e.qs.map((q,i)=>`<div class="qe">
+  <div class="row" style="margin:0;justify-content:space-between"><b>Soal ${i+1}</b><span class="row" style="margin:0;gap:6px">
+   <button class="ghost small" data-mv="${i}|-1" ${i===0?"disabled":""} aria-label="Naikkan soal ${i+1}">↑</button>
+   <button class="ghost small" data-mv="${i}|1" ${i===e.qs.length-1?"disabled":""} aria-label="Turunkan soal ${i+1}">↓</button>
+   <button class="ghost small" data-rm="${i}">Hapus</button></span></div>
+  <textarea data-f="q" data-i="${i}" aria-label="Pertanyaan soal ${i+1}" placeholder="Tulis pertanyaan">${esc(q.q)}</textarea>
+  ${[0,1,2,3].map(k=>`<div class="oi"><input type="radio" name="ans${i}" data-f="a" data-i="${i}" value="${k}" ${q.a===k?"checked":""} aria-label="Jadikan ${L[k]} jawaban benar soal ${i+1}">
+   <input class="${q.a===k?"right":""}" data-f="o" data-i="${i}" data-k="${k}" value="${esc(q.o[k])}" placeholder="Pilihan ${L[k]}" aria-label="Pilihan ${L[k]} soal ${i+1}"></div>`).join("")}
+  <label>Penjelasan (hanya terlihat orang tua)<textarea data-f="w" data-i="${i}">${esc(q.w)}</textarea></label>
+ </div>`).join("")}
+ <div class="row"><button class="ghost" data-a="addQ">+ Tambah soal</button></div>
+ <div class="row" style="border-top:2px dashed var(--line);padding-top:16px">
+  <button class="go" data-a="save" ${A.busy?"disabled":""}>${A.busy?"Menyimpan…":"Simpan"}</button>
+  <button class="ghost" data-a="cancel">Batal</button>
+  ${e.isNew?"":`<button class="ghost" data-a="delWeek" style="margin-left:auto;color:var(--bad)">${A.del?"Yakin hapus? Klik sekali lagi":"Hapus minggu ini"}</button>`}
+ </div><p class="err" aria-live="polite">${esc(A.msg)}</p>`;
+}
+function syncEditor(){
+ const e=A.edit;if(!e)return;
+ const j=$("eJudul"),s=$("eStatus"),id=$("eId");
+ if(j)e.judul=j.value;if(s)e.status=s.value;if(id&&e.isNew)e.id=+id.value;
+}
+async function saveWeek(w,after){
+ A.busy=true;A.msg="";ortuRender();
+ try{A.data=await api({action:"saveWeek",pin:A.pin,week:w});A.busy=false;after&&after();ortuRender()}
+ catch(e){A.busy=false;A.msg=e.message;ortuRender()}
+}
+
+/* ================= EVENTS ================= */
+document.addEventListener("input",e=>{
+ const t=e.target;if(!A.edit||t.dataset.f==null||t.dataset.f==="a")return;
+ const q=A.edit.qs[+t.dataset.i];
+ if(t.dataset.f==="q")q.q=t.value;else if(t.dataset.f==="w")q.w=t.value;else if(t.dataset.f==="o")q.o[+t.dataset.k]=t.value;
+});
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.dataset.f==="a"&&A.edit){A.edit.qs[+t.dataset.i].a=+t.value;syncEditor();ortuEditor();return}
+ if(t.dataset.status&&!A.edit){const w=A.data.weeks.find(x=>x.id===+t.dataset.status);saveWeek({...w,status:t.value})}
+});
+document.addEventListener("submit",e=>{
+ e.preventDefault();
+ if(e.target.id==="nameForm"){const v=$("nameIn").value.trim();if(!v)return;N.name=v;store.set("nanny-name",v);nannyLoad()}
+ if(e.target.id==="pinForm"){A.pin=$("pinIn").value.trim();ortuLoad()}
+});
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const a=b.dataset.a;
+ if(a==="reload"){route();return}
+ if(!ortu()){
+  if(b.dataset.start){const w=N.data.weeks.find(x=>x.id===+b.dataset.start);N.quiz={w,i:0,ans:[],result:null};N.msg="";nannyQuiz();$("main").scrollIntoView({block:"start"});return}
+  if(b.dataset.k!=null&&N.quiz){N.quiz.ans[N.quiz.i]=+b.dataset.k;nannyQuiz();return}
+  if(a==="prev"){N.quiz.i--;nannyQuiz();return}
+  if(a==="next"){if(N.quiz.i+1<N.quiz.w.qs.length){N.quiz.i++;nannyQuiz();$("main").scrollIntoView({block:"start"})}else nannySubmit();return}
+  if(a==="home"){N.quiz=null;nannyHome();return}
+  if(a==="rename"){N.name="";store.del("nanny-name");nannyName();return}
+  return;
+ }
+ if(b.dataset.tab){A.tab=b.dataset.tab;A.msg="";ortuRender();return}
+ if(b.dataset.open){const k=b.dataset.open;A.open=A.open&&A.open.k===k?null:{k,p:1};ortuResults();return}
+ if(b.dataset.att){const s=b.dataset.att,i=s.lastIndexOf("|");A.open={k:s.slice(0,i),p:+s.slice(i+1)};ortuResults();return}
+ if(b.dataset.edit){const w=A.data.weeks.find(x=>x.id===+b.dataset.edit);A.edit=JSON.parse(JSON.stringify(w));A.del=false;A.msg="";ortuEditor();$("main").scrollIntoView({block:"start"});return}
+ if(a==="addWeek"){const id=Math.max(0,...A.data.weeks.map(w=>w.id))+1;A.edit={id,judul:"",status:"draft",qs:[{q:"",o:["","","",""],a:null,w:""}],isNew:true};A.del=false;A.msg="";ortuEditor();return}
+ if(!A.edit)return;
+ syncEditor();
+ if(a==="addQ"){A.edit.qs.push({q:"",o:["","","",""],a:null,w:""});ortuEditor();return}
+ if(b.dataset.rm){A.edit.qs.splice(+b.dataset.rm,1);ortuEditor();return}
+ if(b.dataset.mv){const[i,d]=b.dataset.mv.split("|").map(Number),q=A.edit.qs;[q[i],q[i+d]]=[q[i+d],q[i]];ortuEditor();return}
+ if(a==="cancel"){A.edit=null;A.msg="";ortuRender();return}
+ if(a==="save"){
+  const ed=A.edit;
+  if(ed.isNew&&A.data.weeks.some(w=>w.id===ed.id)){A.msg=`Minggu ${ed.id} sudah ada. Pakai nomor lain.`;ortuEditor();return}
+  if(!ed.qs.length){A.msg="Tambahkan minimal satu soal.";ortuEditor();return}
+  const{isNew,...w}=ed;saveWeek(w,()=>{A.edit=null;A.tab="kuis"});return}
+ if(a==="delWeek"){
+  if(!A.del){A.del=true;ortuEditor();return}
+  A.busy=true;api({action:"deleteWeek",pin:A.pin,id:A.edit.id}).then(d=>{A.data=d;A.edit=null;A.busy=false;ortuRender()}).catch(er=>{A.busy=false;A.msg=er.message;ortuEditor()});return}
+});
+
+function route(){
+ const o=ortu();
+ $("title").textContent=o?"Halaman orang tua":"Halo, Mba Pengasuh Nino";
+ $("sub").style.display=o?"none":"";
+ $("ortuLink").style.display=o?"none":"";
+ o?ortuLoad():(N.quiz?nannyQuiz():nannyLoad());
+}
+addEventListener("hashchange",route);
+route();
+}
+</script>
+</body>
+</html>
