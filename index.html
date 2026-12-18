@@ -66,6 +66,10 @@ label{font-size:14px;font-weight:700;color:var(--soft)}
 .det .it.ok{border-left:5px solid var(--ok)}
 .det p{margin:3px 0}
 .why{background:var(--bl);border-radius:10px;padding:8px 12px;margin-top:6px}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--soft);font-weight:700}
+.scroll{overflow-x:auto}
 footer{color:var(--soft);font-size:14px;padding-bottom:30px}
 footer a{color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -111,25 +115,35 @@ async function api(body){
  try{const r=await fetch(API,{method:"POST",body:JSON.stringify(body),signal:ctl.signal});j=await r.json()}
  catch(e){throw new Error(e.name==="AbortError"?"Koneksi terlalu lama. Coba lagi.":"Gagal terhubung. Cek internet lalu coba lagi.")}
  finally{clearTimeout(t)}
- if(j.error)throw new Error(j.error);
+ if(j.error){const er=new Error(j.error);er.relogin=!!j.relogin;throw er}
  return j;
 }
 const ortu=()=>location.hash==="#ortu";
 const fmtDate=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 
 /* ================= NANNY ================= */
-let N={name:store.get("nanny-name")||"",data:null,quiz:null,busy:false,msg:""};
+let N={token:store.get("nanny-token")||"",nama:store.get("nanny-nama")||"",data:null,quiz:null,busy:false,msg:""};
 
+function nannyOut(msg){N.token="";N.data=null;N.quiz=null;store.del("nanny-token");store.del("nanny-nama");nannyLogin(msg)}
 async function nannyLoad(){
  const el=$("main");
- if(!N.name)return nannyName();
+ if(!N.token)return nannyLogin();
  el.innerHTML=`<p class="soft">Memuat kuis…</p>`;
- try{N.data=await api({action:"list",name:N.name});nannyHome()}
- catch(e){el.innerHTML=`<p class="err">${esc(e.message)}</p><div class="row"><button class="go" data-a="reload">Coba lagi</button></div>`}
+ try{N.data=await api({action:"list",token:N.token});N.nama=N.data.nama;nannyHome()}
+ catch(e){if(e.relogin)return nannyOut(e.message);el.innerHTML=`<p class="err">${esc(e.message)}</p><div class="row"><button class="go" data-a="reload">Coba lagi</button></div>`}
 }
-function nannyName(){
- $("main").innerHTML=`<h2>Sebelum mulai</h2><p class="soft">Tulis nama Mba. Nama ini dipakai untuk mencatat nilai kuis.</p>
- <form id="nameForm" class="row"><input id="nameIn" autocomplete="name" placeholder="Nama Mba" style="max-width:320px" value="${esc(N.name)}" required><button class="go">Lanjut</button></form>`;
+function nannyLogin(msg){
+ $("main").innerHTML=`<h2>Masuk</h2><p class="soft">Masukkan username dan password yang diberikan orang tua Nino.</p>
+ <form id="loginForm" style="display:grid;gap:10px;max-width:340px;margin-top:14px">
+  <label>Username<input id="uIn" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label>Password<input id="pIn" type="password" autocomplete="current-password" required></label>
+  <button class="go" ${N.busy?"disabled":""}>${N.busy?"Memeriksa…":"Masuk"}</button>
+ </form><p class="err" aria-live="polite">${esc(msg||"")}</p>`;
+}
+async function nannyDoLogin(u,p){
+ N.busy=true;nannyLogin();
+ try{const r=await api({action:"login",username:u,password:p});N.busy=false;N.token=r.token;N.nama=r.nama;store.set("nanny-token",r.token);store.set("nanny-nama",r.nama);nannyLoad()}
+ catch(e){N.busy=false;nannyLogin(e.message);const x=$("uIn");if(x)x.value=u}
 }
 function nannyHome(){
  const d=N.data,el=$("main");
@@ -138,9 +152,8 @@ function nannyHome(){
   const info=f?`<span class="soft">Nilai pertama: <b>${f.nilai}/${f.total}</b>${mine.length>1?` · dikerjakan ${mine.length}×`:""}</span>`:`<span class="soft">${w.n} soal · belum dikerjakan</span>`;
   const btn=w.status==="terbuka"?`<button class="${f?"ghost":"go"}" data-start="${w.id}">${f?"Ulangi kuis":"Kerjakan"}</button>`:`<span class="pill">Ditutup</span>`;
   return`<div class="wk"><span class="soft">Minggu ${w.id}</span><b>${esc(w.judul)}</b>${info}${btn}</div>`}).join("");
- el.innerHTML=`<h2>Kuis untuk Mba ${esc(N.name)}</h2>
- ${d.weeks.length?`<div class="grid">${cards}</div>`:`<p class="soft">Belum ada kuis. Nanti dibuka oleh orang tua Nino.</p>`}
- <p class="note" style="margin-top:18px">Bukan Mba ${esc(N.name)}? <button class="ghost small" data-a="rename">Ganti nama</button></p>`;
+ el.innerHTML=`<div class="row" style="margin:0;justify-content:space-between"><h2>Kuis untuk Mba ${esc(N.nama)}</h2><button class="ghost small" data-a="logout">Keluar</button></div>
+ ${d.weeks.length?`<div class="grid">${cards}</div>`:`<p class="soft">Belum ada kuis. Nanti dibuka oleh orang tua Nino.</p>`}`;
 }
 function nannyQuiz(){
  const z=N.quiz,w=z.w,n=w.qs.length,el=$("main");
@@ -162,12 +175,12 @@ function nannyQuiz(){
 }
 async function nannySubmit(){
  const z=N.quiz;N.busy=true;N.msg="";nannyQuiz();
- try{z.result=await api({action:"submit",name:N.name,minggu:z.w.id,answers:z.ans});N.busy=false;nannyQuiz();api({action:"list",name:N.name}).then(d=>N.data=d).catch(()=>{})}
- catch(e){N.busy=false;N.msg=e.message;nannyQuiz()}
+ try{z.result=await api({action:"submit",token:N.token,minggu:z.w.id,answers:z.ans});N.busy=false;nannyQuiz();api({action:"list",token:N.token}).then(d=>N.data=d).catch(()=>{})}
+ catch(e){N.busy=false;if(e.relogin)return nannyOut(e.message+" Jawaban belum terkirim, kerjakan lagi setelah login.");N.msg=e.message;nannyQuiz()}
 }
 
 /* ================= ORANG TUA ================= */
-let A={pin:sess.get("ortu-pin")||"",data:null,tab:"kuis",edit:null,open:null,msg:"",busy:false,del:false};
+let A={pin:sess.get("ortu-pin")||"",data:null,tab:"rekap",edit:null,open:null,msg:"",busy:false,del:false,acc:null,hist:null};
 
 async function ortuLoad(){
  if(!A.pin)return ortuLogin();
@@ -182,10 +195,13 @@ function ortuLogin(msg){
 }
 function ortuRender(){
  if(A.edit)return ortuEditor();
- $("main").innerHTML=`<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${A.tab==="kuis"}" data-tab="kuis">Atur kuis</button><button class="tab" role="tab" aria-selected="${A.tab==="hasil"}" data-tab="hasil">Hasil</button><a class="btn ghost" href="#" style="margin-left:auto">Ke halaman kuis</a></div>
+ const T=[["rekap","Rekap nilai"],["nanny","Akun & riwayat"],["kuis","Atur kuis"]];
+ $("main").innerHTML=`<div class="tabs" role="tablist">${T.map(([k,v])=>`<button class="tab" role="tab" aria-selected="${A.tab===k}" data-tab="${k}">${v}</button>`).join("")}<a class="btn ghost" href="#" style="margin-left:auto">Ke halaman kuis</a></div>
  <div id="tabBody"></div><p class="err" aria-live="polite">${esc(A.msg)}</p>`;
- A.tab==="kuis"?ortuWeeks():ortuResults();
+ ({rekap:ortuResults,nanny:ortuNanny,kuis:ortuWeeks})[A.tab]();
 }
+const accName=u=>{const x=A.data.accounts.find(a=>a.username===u);return x?x.nama:u};
+function groupsBy(){const g={};A.data.results.forEach(r=>{const k=r.minggu+"|"+r.u;(g[k]=g[k]||[]).push(r)});Object.values(g).forEach(v=>v.sort((a,b)=>a.p-b.p));return g}
 function ortuWeeks(){
  const ws=A.data.weeks;
  $("tabBody").innerHTML=`<h2>Kuis per minggu</h2>
@@ -196,17 +212,59 @@ function ortuWeeks(){
  <div class="row"><button class="go" data-a="addWeek">+ Tambah minggu</button>${A.data.sheet?`<a class="btn ghost" href="${esc(A.data.sheet)}" target="_blank" rel="noopener">Buka spreadsheet data</a>`:""}</div>`;
 }
 function ortuResults(){
- const R=A.data.results,ws=A.data.weeks;
- if(!R.length){$("tabBody").innerHTML=`<h2>Hasil</h2><p class="soft">Belum ada yang mengerjakan kuis.</p>`;return}
- const groups={};R.forEach(r=>{const k=r.minggu+"|"+r.nama.trim().toLowerCase();(groups[k]=groups[k]||[]).push(r)});
- const keys=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(r=>r.t))-Math.max(...groups[a].map(r=>r.t)));
- $("tabBody").innerHTML=`<h2>Hasil</h2><p class="soft">Angka besar adalah nilai percobaan pertama. Klik "Lihat jawaban" untuk melihat soal yang salah beserta penjelasannya.</p>`+
- keys.map(k=>{
-  const rs=groups[k].sort((a,b)=>a.p-b.p),f=rs[0],w=ws.find(x=>x.id===f.minggu);
-  const open=A.open&&A.open.k===k,sel=open?rs.find(r=>r.p===A.open.p)||f:f;
-  return`<div class="res"><div class="top"><div><b>${esc(f.nama)}</b> · Minggu ${f.minggu}${w?": "+esc(w.judul):""}<br><span class="note">Pertama: ${fmtDate(f.t)}${rs.length>1?` · diulang ${rs.length-1}× (${rs.slice(1).map(r=>r.nilai+"/"+r.total).join(", ")})`:""}</span></div>
-  <div class="row" style="margin:0"><span class="first">${f.nilai}/${f.total}</span><button class="ghost small" data-open="${esc(k)}">${open?"Tutup":"Lihat jawaban"}</button></div></div>
-  ${open?ortuDetail(rs,sel,w,k):""}</div>`}).join("");
+ const R=A.data.results,ws=A.data.weeks,g=groupsBy();
+ if(!R.length){$("tabBody").innerHTML=`<h2>Rekap nilai</h2><p class="soft">Belum ada yang mengerjakan kuis. Buat akun nanny di tab "Akun & riwayat", lalu berikan username dan password-nya.</p>`;return}
+ const users=[...new Set(R.map(r=>r.u))];
+ const wk=ws.filter(w=>w.status!=="draft"||R.some(r=>r.minggu===w.id));
+ const cell=(u,w)=>{const rs=g[w.id+"|"+u];if(!rs)return`<td class="soft">–</td>`;const f=rs[0],k=w.id+"|"+u,on=A.open&&A.open.k===k;
+  return`<td><button class="${on?"dark":"ghost"} small" data-open="${esc(k)}" aria-label="Lihat jawaban ${esc(accName(u))} minggu ${w.id}">${f.nilai}/${f.total}${rs.length>1?` <span class="note">+${rs.length-1}</span>`:""}</button></td>`};
+ const avg=u=>{const f=wk.map(w=>g[w.id+"|"+u]).filter(Boolean).map(rs=>rs[0]);if(!f.length)return"–";return Math.round(f.reduce((s,x)=>s+x.nilai/x.total,0)/f.length*100)+"%"};
+ // soal yang paling sering salah (percobaan pertama)
+ const miss=[];wk.forEach(w=>{const firsts=users.map(u=>g[w.id+"|"+u]).filter(Boolean).map(rs=>rs[0]);if(!firsts.length)return;
+  w.qs.forEach((q,i)=>{const n=firsts.filter(r=>r.key[i]!==undefined&&r.ans[i]!==r.key[i]).length;if(n)miss.push({w,i,q,n,of:firsts.length})})});
+ miss.sort((a,b)=>b.n/b.of-a.n/a.of);
+ let det="";if(A.open){const rs=g[A.open.k];if(rs){const sel=rs.find(r=>r.p===A.open.p)||rs[0],w=ws.find(x=>x.id===sel.minggu);
+  det=`<div class="qe" id="detail"><div class="row" style="margin:0;justify-content:space-between"><b>${esc(accName(sel.u))} · Minggu ${sel.minggu}${w?": "+esc(w.judul):""}</b><button class="ghost small" data-open="${esc(A.open.k)}">Tutup</button></div>
+  <p class="note">Percobaan pertama: ${fmtDate(rs[0].t)}</p>${ortuDetail(rs,sel,w,A.open.k)}</div>`}}
+ $("tabBody").innerHTML=`<h2>Rekap nilai</h2><p class="soft">Angka di tabel adalah nilai <b>percobaan pertama</b>; "+2" berarti diulang 2 kali. Klik nilai untuk melihat jawaban yang salah dan penjelasannya.</p>
+ <div class="scroll"><table><thead><tr><th>Nanny</th>${wk.map(w=>`<th>M${w.id}</th>`).join("")}<th>Rata-rata</th></tr></thead>
+ <tbody>${users.map(u=>`<tr><td><b>${esc(accName(u))}</b></td>${wk.map(w=>cell(u,w)).join("")}<td><b>${avg(u)}</b></td></tr>`).join("")}</tbody></table></div>
+ ${det}
+ ${miss.length?`<h3 style="margin-top:22px">Soal yang paling sering salah</h3><p class="soft">Dari percobaan pertama. Bagus untuk dibahas langsung dengan nanny.</p>
+ ${miss.slice(0,8).map(m=>`<div class="det"><div class="it no"><p><b>M${m.w.id} no. ${m.i+1}.</b> ${esc(m.q.q)} <span class="note">· salah ${m.n} dari ${m.of}</span></p><p>Jawaban benar: ${L[m.q.a]}. ${esc(m.q.o[m.q.a])}</p>${m.q.w?`<div class="why">${esc(m.q.w)}</div>`:""}</div></div>`).join("")}`:""}`;
+}
+function ortuNanny(){
+ const ac=A.data.accounts,g=groupsBy(),f=A.acc;
+ const form=f?`<form id="accForm" class="qe"><b>${f.isNew?"Akun nanny baru":"Edit akun: "+esc(f.username)}</b>
+  <div class="meta"><label>Nama<input id="aNama" value="${esc(f.nama)}" required></label>
+  <label>Username<input id="aUser" value="${esc(f.username)}" ${f.isNew?"":"disabled"} autocapitalize="none" spellcheck="false" placeholder="contoh: sari" required></label>
+  <label>${f.isNew?"Password":"Password baru (kosongkan kalau tidak diganti)"}<input id="aPass" autocomplete="new-password" spellcheck="false" ${f.isNew?"required":""}></label></div>
+  ${f.isNew?"":`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="aAktif" type="checkbox" style="width:22px;height:22px" ${f.aktif?"checked":""}> Akun aktif (bisa login)</label>`}
+  <div class="row"><button type="button" class="ghost small" data-a="genPw">Buat password acak</button></div>
+  <p class="note">Password terlihat di sini supaya bisa Anda salin dan berikan ke nanny. Setelah disimpan, password tidak bisa dilihat lagi, hanya bisa diganti.</p>
+  <div class="row"><button class="go" ${A.busy?"disabled":""}>${A.busy?"Menyimpan…":"Simpan akun"}</button><button type="button" class="ghost" data-a="accCancel">Batal</button></div></form>`:"";
+ const hist=A.hist?ortuHistory(A.hist):"";
+ $("tabBody").innerHTML=`<h2>Akun nanny</h2><p class="soft">Setiap nanny punya akun sendiri. Kalau nanny berhenti, nonaktifkan akunnya; riwayatnya tetap tersimpan.</p>
+ <div class="row"><button class="go" data-a="accNew">+ Buat akun nanny</button></div>${form}
+ ${ac.length?`<div class="grid">${ac.map(x=>{const n=Object.keys(g).filter(k=>k.endsWith("|"+x.username)).length;
+  return`<div class="wk"><b>${esc(x.nama)}</b><span class="soft">@${esc(x.username)} · ${x.aktif?"aktif":"nonaktif"}</span>
+  <span class="note">Login terakhir: ${x.login?fmtDate(x.login):"belum pernah"}<br>Kuis dikerjakan: ${n} minggu</span>
+  <div class="row" style="margin-top:auto"><button class="dark small" data-hist="${esc(x.username)}">Riwayat</button><button class="ghost small" data-acc="${esc(x.username)}">Edit / reset password</button></div></div>`}).join("")}</div>`:`<p class="soft" style="margin-top:14px">Belum ada akun.</p>`}
+ ${hist}`;
+}
+function ortuHistory(u){
+ const logs=A.data.logs.filter(l=>l.u===u).sort((a,b)=>b.t-a.t).slice(0,150);
+ return`<div class="qe" id="hist"><div class="row" style="margin:0;justify-content:space-between"><b>Riwayat ${esc(accName(u))}</b><button class="ghost small" data-hist="${esc(u)}">Tutup</button></div>
+ ${logs.length?`<div class="scroll"><table><thead><tr><th>Waktu</th><th>Aktivitas</th></tr></thead><tbody>${logs.map(l=>`<tr><td style="white-space:nowrap">${l.t?fmtDate(l.t):"-"}</td><td>${esc(l.a)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="soft">Belum ada aktivitas.</p>`}
+ <p class="note">Untuk melihat jawaban yang salah, klik nilainya di tab "Rekap nilai".</p></div>`;
+}
+async function accSave(){
+ const f=A.acc;if(!f||A.busy)return;
+ const acc={isNew:f.isNew,nama:$("aNama").value,username:f.isNew?$("aUser").value:f.username,password:$("aPass").value,aktif:f.isNew?true:$("aAktif").checked};
+ Object.assign(f,{nama:acc.nama,username:acc.username,aktif:acc.aktif});
+ A.busy=true;A.msg="";ortuRender();
+ try{A.data=await api({action:"saveAccount",pin:A.pin,account:acc});A.busy=false;A.acc=null;A.msg="";ortuRender()}
+ catch(e){A.busy=false;A.msg=e.message;ortuRender();const p=$("aPass");if(p)p.value=acc.password}
 }
 function ortuDetail(rs,r,w,k){
  const pick=rs.length>1?`<div class="row" style="margin-top:8px">${rs.map(x=>`<button class="${x.p===r.p?"dark":"ghost"} small" data-att="${esc(k)}|${x.p}">Percobaan ${x.p}: ${x.nilai}/${x.total}</button>`).join("")}</div>`:"";
@@ -268,7 +326,8 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("submit",e=>{
  e.preventDefault();
- if(e.target.id==="nameForm"){const v=$("nameIn").value.trim();if(!v)return;N.name=v;store.set("nanny-name",v);nannyLoad()}
+ if(e.target.id==="loginForm"){const u=$("uIn").value.trim(),p=$("pIn").value;if(u&&p&&!N.busy)nannyDoLogin(u,p)}
+ if(e.target.id==="accForm"){accSave()}
  if(e.target.id==="pinForm"){A.pin=$("pinIn").value.trim();ortuLoad()}
 });
 document.addEventListener("click",e=>{
@@ -281,12 +340,17 @@ document.addEventListener("click",e=>{
   if(a==="prev"){N.quiz.i--;nannyQuiz();return}
   if(a==="next"){if(N.quiz.i+1<N.quiz.w.qs.length){N.quiz.i++;nannyQuiz();$("main").scrollIntoView({block:"start"})}else nannySubmit();return}
   if(a==="home"){N.quiz=null;nannyHome();return}
-  if(a==="rename"){N.name="";store.del("nanny-name");nannyName();return}
+  if(a==="logout"){const t=N.token;nannyOut();if(t)api({action:"logout",token:t}).catch(()=>{});return}
   return;
  }
- if(b.dataset.tab){A.tab=b.dataset.tab;A.msg="";ortuRender();return}
- if(b.dataset.open){const k=b.dataset.open;A.open=A.open&&A.open.k===k?null:{k,p:1};ortuResults();return}
+ if(b.dataset.tab){A.tab=b.dataset.tab;A.msg="";A.acc=null;ortuRender();return}
+ if(b.dataset.open){const k=b.dataset.open;A.open=A.open&&A.open.k===k?null:{k,p:1};ortuResults();const d=$("detail");if(d)d.scrollIntoView({block:"start"});return}
  if(b.dataset.att){const s=b.dataset.att,i=s.lastIndexOf("|");A.open={k:s.slice(0,i),p:+s.slice(i+1)};ortuResults();return}
+ if(a==="accNew"){A.acc={isNew:true,nama:"",username:"",aktif:true};A.msg="";ortuNanny();return}
+ if(b.dataset.acc){const x=A.data.accounts.find(y=>y.username===b.dataset.acc);A.acc={...x,isNew:false};A.msg="";ortuNanny();$("accForm").scrollIntoView({block:"start"});return}
+ if(a==="accCancel"){A.acc=null;A.msg="";ortuRender();return}
+ if(a==="genPw"){const c="abcdefghjkmnpqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint32Array(8));$("aPass").value=[...r].map(x=>c[x%c.length]).join("");return}
+ if(b.dataset.hist){const u=b.dataset.hist;A.hist=A.hist===u?null:u;ortuNanny();const h=$("hist");if(h)h.scrollIntoView({block:"start"});return}
  if(b.dataset.edit){const w=A.data.weeks.find(x=>x.id===+b.dataset.edit);A.edit=JSON.parse(JSON.stringify(w));A.del=false;A.msg="";ortuEditor();$("main").scrollIntoView({block:"start"});return}
  if(a==="addWeek"){const id=Math.max(0,...A.data.weeks.map(w=>w.id))+1;A.edit={id,judul:"",status:"draft",qs:[{q:"",o:["","","",""],a:null,w:""}],isNew:true};A.del=false;A.msg="";ortuEditor();return}
  if(!A.edit)return;
